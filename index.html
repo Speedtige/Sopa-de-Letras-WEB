@@ -1,0 +1,744 @@
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sopa de Letras v2 - WEB</title>	
+    <style>
+
+		/* --- Variables y Estilos Base --- */
+		:root {
+		    --primary-color: #4c1d95;
+		    --secondary-color: #818cf8;
+		    --accent-color: #ec4899;
+		    --background-gradient: linear-gradient(135deg, #dbeafe, #fce7f3, #ede9fe);
+		    --cell-bg: rgba(255, 255, 255, 0.85);
+		    --cell-selected: #818cf8;
+		    --cell-hover: #a5b4fc;
+		    --text-color: #333;
+		    --border-radius: 8px;
+		    --shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+		}
+
+		body {
+		    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+		    margin: 0;
+		    padding: 1rem;
+		    background: var(--background-gradient);
+		    color: var(--text-color);
+		    display: flex;
+		    justify-content: center;
+		    align-items: flex-start;
+		    min-height: 100vh;
+		    text-align: center;
+		}
+
+		/* --- Contenedor Principal del Juego --- */
+		.game-container {
+		    width: 100%;
+		    max-width: 800px;
+		    background: rgba(255, 255, 255, 0.9);
+		    backdrop-filter: blur(10px);
+		    border-radius: var(--border-radius);
+		    box-shadow: var(--shadow);
+		    padding: 1.5rem;
+		    display: flex;
+		    flex-direction: column;
+		    gap: 1.5rem;
+		}
+
+		.game-header {
+		    border-bottom: 2px solid var(--secondary-color);
+		    padding-bottom: 1rem;
+		}
+
+		.game-header h1 {
+		    margin: 0;
+		    font-size: 2rem;
+		    color: var(--primary-color);
+		}
+
+		.score-display {
+		    font-size: 1.1rem;
+		    font-weight: 600;
+		    color: var(--primary-color);
+		}
+
+		.game-main {
+		    display: flex;
+		    flex-direction: column;
+		    gap: 2rem;
+		    align-items: center;
+		}
+
+		/* --- Grid de la Sopa de Letras --- */
+		.grid {
+		    display: grid;
+		    grid-template-columns: repeat(15, 1fr);
+		    gap: 2px;
+		    width: 100%;
+		    max-width: 500px;
+		    aspect-ratio: 1 / 1;
+		    user-select: none;
+		}
+
+		.cell {
+		    aspect-ratio: 1 / 1;
+		    background-color: var(--cell-bg);
+		    border: 1px solid #ddd;
+		    border-radius: 4px;
+		    display: flex;
+		    align-items: center;
+		    justify-content: center;
+		    font-weight: bold;
+		    font-size: clamp(10px, 2.5vw, 14px);
+		    cursor: pointer;
+		    transition: background-color 0.2s ease, transform 0.1s ease;
+		}
+
+		.cell:hover {
+		    background-color: var(--cell-hover);
+		    transform: scale(1.05);
+		}
+
+		.cell.selecting {
+		    background-color: var(--cell-selected);
+		    color: white;
+		    transform: scale(1.05);
+		}
+
+		.cell.found {
+		    background-color: var(--accent-color);
+		    color: white;
+		    font-weight: 900;
+		    animation: found-pulse 0.5s ease-out;
+		}
+
+		@keyframes found-pulse {
+		    0% { transform: scale(1); }
+		    50% { transform: scale(1.15); }
+		    100% { transform: scale(1); }
+		}
+
+		/* --- Barra Lateral (Sidebar) --- */
+		.sidebar {
+		    width: 100%;
+		    max-width: 500px;
+		}
+
+		.sidebar h3 {
+		    margin-top: 0;
+		    color: var(--primary-color);
+		}
+
+		.word-list {
+		    list-style-type: none;
+		    padding: 0;
+		    margin: 0 0 1.5rem 0;
+		    display: flex;
+		    flex-wrap: wrap;
+		    gap: 0.5rem;
+		    justify-content: center;
+		}
+
+		.word-list li {
+		    background-color: var(--secondary-color);
+		    color: white;
+		    padding: 0.3rem 0.8rem;
+		    border-radius: 12px;
+		    font-size: 0.9rem;
+		    font-weight: 500;
+		    transition: opacity 0.3s ease, text-decoration 0.3s ease;
+		}
+
+		.word-list li.found {
+		    opacity: 0.5;
+		    text-decoration: line-through;
+		}
+
+		/* --- Botones --- */
+		.btn {
+			margin-top: 0.6rem;
+		    width: 100%;
+		    padding: 0.8rem 1rem;
+		    border: none;
+		    border-radius: 14px;
+		    background: linear-gradient(135deg, var(--secondary-color), var(--accent-color));
+		    color: white;
+		    font-weight: bold;
+		    font-size: 1rem;
+		    cursor: pointer;
+		    transition: transform 0.2s ease, box-shadow 0.2s ease;
+		}
+
+		.btn:hover {
+		    transform: translateY(-2px);
+		    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+		}
+
+		/* --- Modal para Mensajes --- */
+		.modal {
+		    display: none;
+		    position: fixed;
+		    z-index: 1000;
+		    left: 0;
+		    top: 0;
+		    width: 100%;
+		    height: 100%;
+		    background-color: rgba(0, 0, 0, 0.5);
+		    justify-content: center;
+		    align-items: center;
+		}
+
+		.modal-content {
+		    background-color: white;
+		    padding: 2rem;
+		    border-radius: var(--border-radius);
+		    text-align: center;
+		    box-shadow: var(--shadow);
+		}
+
+		#modal-message {
+		    font-size: 1.2rem;
+		    margin-bottom: 1.5rem;
+		}
+
+		/* --- Responsive Design para Móviles --- */
+		@media (max-width: 768px) {
+		    .game-main {
+		        flex-direction: column-reverse;
+		    }
+		    .grid {
+		        gap: 1px;
+		    }
+		}
+
+	@media (max-width: 480px) {
+
+	    .game-container {
+	        padding: 0.8rem;
+	    }
+
+	    .grid {
+	        max-width: 100%;
+	        gap: 1px;
+	    }
+
+	    .cell {
+	        font-size: clamp(8px, 3vw, 12px);
+	    }
+
+	    .word-list li {
+	        font-size: 0.75rem;
+	        padding: 0.2rem 0.6rem;
+	    }
+
+	    .btn {
+	        font-size: 0.9rem;
+	        padding: 0.6rem;
+	    }
+
+	}
+
+	</style>
+</head>
+<body>
+    <div class="game-container">
+        <header class="game-header">
+            <h1>Sopa de Letras</h1>
+            <div class="score-display">Juegos Ganados: <span id="wins">0</span> | Nivel: <span id="level">1</span></div>
+        </header>
+
+        <main class="game-main">
+            <div id="grid" class="grid"></div>
+            <div class="sidebar">
+                <h3>Palabras a Encontrar:</h3>
+                <ul id="word-list" class="word-list"></ul>
+                <button id="new-game-btn" class="btn">Nuevo Juego</button>
+                <button id="verify-btn" class="btn">Verificar Solución</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal para mensajes -->
+    <div id="message-modal" class="modal">
+        <div class="modal-content">
+            <p id="modal-message"></p>
+            <button id="modal-ok-btn" class="btn">OK</button>
+        </div>
+    </div>
+
+	<script>
+
+		document.addEventListener('DOMContentLoaded', () => {
+		    // --- CONFIGURACIÓN Y ESTADO DEL JUEGO ---
+		    const GRID_SIZE = 15;
+		    const BASE_WORDS_PER_LEVEL = 6;
+		    const WORDS_INCREMENT_PER_LEVEL = 3;
+
+		    // Diccionario de palabras (usando el tuyo)
+		    const ALL_WORDS = [
+			    // ---  Lenguajes de Programación y Frameworks ---
+			    "python", "py", "python3", "python programming", "python scripting", "python language", "python code", "python dev",
+			    "javascript", "js", "javascript language", "ecmascript", "node.js", "nodejs", "frontend scripting", "js code",
+			    "java", "java language", "jvm", "java development", "jdk", "jre", "spring boot", "maven", "gradle",
+			    "c++", "cpp", "c plus plus", "gnu c++", "g++", "stl", "c++ standard library", "c++ development",
+			    "php", "php language", "php scripting", "laravel", "symfony", "composer", "backend scripting",
+			    "ruby", "ruby on rails", "rails framework", "ruby language", "gem", "bundler", "ruby scripting",
+			    "go", "golang", "go language", "go programming", "go modules",
+			    "rust", "rust lang", "rust programming", "cargo", "rust memory safety", "systems programming",
+			    "sql", "structured query language", "sql query", "database query", "t-sql", "pl/sql", "mysql", "postgresql",
+			    "html", "hypertext markup language", "html5", "web markup", "html code", "html tags",
+			    "css", "cascading style sheets", "css3", "stylesheet", "style rules", "sass", "scss", "less",
+			    
+			    // ---  Herramientas y Tecnologías de Desarrollo ---
+			    "git", "git version control", "git repo", "github", "gitlab", "bitbucket", "git commit", "git branch", "git merge",
+			    "docker", "containers", "containerization", "dockerfile", "docker compose", "docker image", "docker hub", "kubernetes", "k8s",
+			    "api", "application programming interface", "rest api", "restful", "graphql", "api endpoint", "web service", "microservice",
+			    "aws", "amazon web services", "ec2", "s3", "lambda", "rds", "cloud computing", "aws cloud",
+			    "azure", "microsoft azure", "azure cloud", "azure services", "cloud platform ms",
+			    "gcp", "google cloud platform", "gcp cloud", "google compute engine", "gke",
+			    "ci/cd", "continuous integration", "continuous deployment", "jenkins", "github actions", "gitlab ci", "devops pipeline",
+			    "testing", "unit testing", "integration testing", "pytest", "unittest", "jest", "selenium", "tdd", "test driven development",
+			    "linux", "gnu linux", "linux kernel", "ubuntu", "debian", "centos", "shell scripting", "bash", "command line",
+			    "windows", "win32", "powershell", "windows server", "active directory", "windows os",
+			    "macos", "os x", "mac os", "cocoa", "swift", "xcode", "apple os",
+			    
+			    // ---  Conceptos y Paradigmas ---
+			    "algoritmo", "algorithm", "algorithm design", "complexity", "big o notation", "data structures", "sorting algorithms",
+			    "base de datos", "database", "dbms", "rdbms", "nosql", "mongodb", "cassandra", "redis", "data storage", "sql database",
+			    "seguridad", "security", "cybersecurity", "cryptography", "encryption", "hashing", "vulnerability", "penetration testing", "owasp",
+			    "osint", "open source intelligence", "open-source intelligence", "intelligence gathering", "reconnaissance", "infosec",
+			    "machine learning", "ml", "ai", "artificial intelligence", "deep learning", "neural networks", "tensorflow", "pytorch", "scikit-learn", "data science",
+			    "blockchain", "distributed ledger", "smart contracts", "ethereum", "bitcoin", "cryptocurrency", "dlt", "web3",
+			    "devops", "development operations", "infrastructure as code", "automation", "ansible", "puppet", "chef", "terraform",
+			    
+			    // ---  Recursos y Comunidades ---
+			    "stackoverflow", "stack overflow", "stackexchange", "programming q&a", "so", "coding forum",
+			    "github", "git repo", "github repo", "code repository", "source control", "open source", "git hosting",
+			    "documentación", "docs", "documentation", "api docs", "readthedocs", "tech reference", "manual",
+
+			    // ---  Ingeniería de Software ---
+			    "arquitectura", "software architecture", "system architecture", "microservices architecture", "design patterns", "arquitectura de sistemas",
+			    "uml", "unified modeling language", "uml diagrams", "diagrama de clases", "casos de uso", "modelado",
+			    "poo", "oop", "object oriented programming", "programación orientada a objetos", "clases y objetos", "herencia", "polimorfismo",
+			    "clean code", "código limpio", "clean architecture", "refactoring", "buenas prácticas", "principios solid", "tdd", "arquitectura limpia",
+			    "debug", "debugging", "depuración", "troubleshooting", "bug fixing", "error tracking",
+
+			    // ---  Redes e Infraestructura ---
+			    "redes", "networking", "network infrastructure", "routers", "switches", "protocolos de red", "tcp/ip", "dns", "dhcp",
+			    "vpn", "virtual private network", "conexion segura", "remote access", "tunel vpn",
+			    "firewall", "security firewall", "waf", "network filter", "protection layer", "filtrado de paquetes",
+			    "servidor", "server", "dedicated server", "vps", "host", "http server", "nginx", "apache",
+
+			    // ---  Ingeniería y electrónica ---
+			    "microcontrolador", "microcontroller", "embedded system", "arduino", "esp32", "stm32", "programación embebida",
+			    "sensores", "sensor", "iot sensor", "arduino sensors", "electronic measurement", "telemetría", "sensores iot",
+			    "robotica", "robotics", "autonomous systems", "servo motors", "ros", "robot control", "mecatrónica",
+
+			    // ---  Inteligencia Artificial avanzada ---
+			    "nlp", "natural language processing", "procesamiento de lenguaje natural", "tokenization", "llm", "transformers",
+			    "vision", "computer vision", "visión artificial", "image processing", "ocr", "detección de objetos",
+			    "dataset", "data set", "training data", "conjunto de datos", "data labeling", "csv dataset",
+			    "reinforcement learning", "rl", "aprendizaje por refuerzo", "agent training", "reward function",
+
+			    // ---  Data Science, Big Data y Estadística ---
+			    "big data", "large scale data", "hadoop", "spark", "databricks", "data lakes", "etl", "pipelines",
+			    "estadística", "statistics", "probability", "regression", "anova", "data analysis", "modelos estadísticos",
+			    "visualización", "data visualization", "plots", "dashboards", "matplotlib", "power bi", "tableau",
+
+			    // ---  Ciberseguridad avanzada ---
+			    "malware", "virus", "troyano", "spyware", "malicious software", "payload",
+			    "forense digital", "digital forensics", "dfir", "análisis forense", "memory dump", "evidencia digital",
+			    "exploits", "vulnerability exploit", "rce", "lfi", "rfi", "buffer overflow", "exploit db",
+
+			    // ---  Desarrollo móvil ---
+			    "android", "android dev", "apk", "kotlin", "java android", "android studio",
+			    "ios", "iphone dev", "swiftui", "xcode project", "objective-c",
+
+			    // ---  Matemáticas aplicadas a ingeniería ---
+			    "matrices", "matrix", "matrix algebra", "álgebra lineal", "vectores", "numpy array",
+			    "calculo", "calculus", "derivatives", "integrals", "math analysis", "matemáticas avanzadas",
+
+			    // ---  Vida Diaria y Hogar ---
+			    "persona", "person", "individual", "contact", "profile", "gente", "individuo", "sujeto",
+			    "ubicacion", "location", "place", "address", "city", "site", "lugar", "sitio", "dirección", "posición",
+			    "casa", "home", "house", "apartment", "flat", "domicilio", "vivienda", "hogar", "departamento",
+			    "comida", "food", "meal", "cuisine", "dish", "alimento", "platillo", "vianda",
+			    "receta", "recipe", "cooking recipe", "food recipe", "gastronomy", "cocina", "guía de cocina",
+			    "limpieza", "cleaning", "cleaning tips", "house cleaning", "tidying", "aseo", "orden", "higiene",
+			    "compra", "shopping", "purchase", "buying", "store", "market", "comprar", "adquisición",
+			    "dinero", "money", "cash", "currency", "funds", "payment", "pago", "capital", "finanzas",
+			    "salud", "health", "wellness", "fitness", "medicine", "well-being", "bienestar", "medicina", "forma física",
+			    "trabajo", "job", "work", "employment", "career", "profession", "oficio", "empleo", "ocupación",
+			    "educación", "education", "learning", "school", "university", "course", "study", "aprendizaje", "formación",
+			    "familia", "family", "relatives", "kin", "household", "parientes", "familiares",
+			    "amigos", "friends", "friendship", "buddies", "pals", "amistad", "compañeros",
+			    
+			    // ---  Intereses y Ocio ---
+			    "deporte", "sport", "sports", "exercise", "game", "match", "competency", "ejercicio físico", "competencia",
+			    "música", "music", "song", "track", "melody", "tune", "canción", "tema musical",
+			    "viaje", "travel", "trip", "journey", "vacation", "tourism", "viajar", "excursión", "turismo",
+			    "libro", "book", "novel", "reading", "text", "publication", "lectura", "texto", "publicación",
+			    "película", "movie", "film", "cinema", "motion picture", "cine", "filme",
+			    "coche", "car", "automobile", "vehicle", "auto", "motorcar", "vehículo", "automóvil",
+			    "mascota", "pet", "animal", "companion animal", "mascota", "animal doméstico",
+			    
+			    // ---  Agricultura y Naturaleza ---
+			    "semillas", "seed", "seeds", "plant seeds", "agriculture seeds", "semilla", "grano", "simiente",
+			    "fertilizantes", "fertilizer", "fertilisers", "plant feed", "nutrients", "abono", "nutrientes para plantas",
+			    "planta", "plant", "flora", "vegetation", "greenery", "vegetal", "flora local",
+			    "jardín", "garden", "yard", "orchard", "patio", "cultivo", "huerto",
+			    "clima", "weather", "climate", "temperature", "forecast", "tiempo atmosférico", "pronóstico del tiempo",
+			    
+			    // ---  Conceptos Abstractos y Comunicación ---
+			    "idea", "idea", "concept", "thought", "notion", "inspiration", "brainwave", "concepto", "pensamiento", "inspiración",
+			    "problema", "problem", "issue", "challenge", "trouble", "dilemma", "obstacle", "inconveniente", "dilema", "obstáculo",
+			    "solución", "solution", "answer", "fix", "resolution", "remedy", "solve", "respuesta", "arreglo", "resolución", "remedio",
+			    "tiempo", "time", "moment", "duration", "period", "while", "ocasion", "momento", "duración", "período", "rato",
+			    "amor", "love", "affection", "romance", "passion", "devotion", "cariño", "afecto", "pasión",
+			    "feliz", "happy", "joyful", "glad", "cheerful", "delighted", "content", "alegre", "contento", "satisfecho",
+			    "triste", "sad", "unhappy", "sorrowful", "melancholy", "depressed", "deprimido", "melancólico",
+			    "conversación", "conversation", "talk", "chat", "dialogue", "discussion", "charla", "diálogo", "debate", "plática",
+			    "pregunta", "question", "query", "inquiry", "doubt", "consulta", "duda", "preguntar",
+			    "respuesta", "answer", "reply", "response", "retort", "respuesta", "réplica", "contestación",
+			    "información", "information", "info", "data", "details", "facts", "knowledge", "datos", "detalles", "conocimiento", "saber",
+			    "noticia", "news", "report", "update", "headline", "story", "reportaje", "titular", "actualidad",
+			    "evento", "event", "occasion", "happening", "incident", "affair", "acontecimiento", "suceso", "incidente",
+			    "oportunidad", "opportunity", "chance", "prospect", "opening", "oportunidad", "posibilidad", "ocasión",
+
+			    // ---  Transporte ---
+			    "motocicleta", "moto", "motorcycle", "bike", "motocicleta", "vehículo de dos ruedas",
+			    "autobús", "bus", "coach", "transporte público", "camioneta pública",
+			    "bicicleta", "bicycle", "bike", "cicla", "bici",
+
+			    // ---  Oficios y trabajos técnicos civiles ---
+			    "electricista", "electrician", "instalador eléctrico", "servicio eléctrico", "cables", "circuitos del hogar",
+			    "plomero", "plumber", "fontanero", "tuberías", "reparación de fugas", "drenajes",
+			    "carpintero", "carpenter", "madera", "ebanistería", "muebles",
+			    "albañil", "mason", "construction worker", "block", "cemento", "yeso",
+			    "herramientas", "tools", "hand tools", "kit de herramientas", "martillo", "llave inglesa",
+
+			    // ---  Servicios públicos ---
+			    "agua", "water", "servicio de agua", "suministro", "tuberías", "plomería",
+			    "electricidad", "electricity", "power", "luz", "energía", "corriente",
+			    "internet", "wifi", "network", "router", "conexión web",
+
+			    // ---  Cocina y hogar avanzado ---
+			    "electrodoméstico", "appliance", "home appliance", "cocina eléctrica", "microondas", "refrigerador",
+			    "bebida", "drink", "beverage", "refresco", "jugo", "café", "té",
+
+			    // ---  Seguridad doméstica ---
+			    "emergencia", "emergency", "urgent situation", "accidente", "llamar ayuda",
+			    "primeros auxilios", "first aid", "auxilio", "curación básica",
+			    "incendio", "fire", "fuego", "accidente doméstico", "alarma",
+
+			    // ---  Clima y fenómenos naturales ---
+			    "lluvia", "rain", "heavy rain", "precipitación",
+			    "viento", "wind", "breeze", "air flow",
+			    "terremoto", "earthquake", "sismo", "temblor",
+
+			    // ---  Oficina y documentos ---
+			    "documento", "document", "file", "paper", "archivo",
+			    "correo", "email", "mail", "mensaje", "inbox",
+			    "foto", "photo", "image", "picture", "fotografía",
+
+			    // ---  Tecnología general para civiles ---
+			    "celular", "phone", "smartphone", "móvil", "android", "iphone",
+			    "computadora", "computer", "pc", "laptop", "notebook",
+
+			    // ---  Emociones adicionales ---
+			    "enojado", "angry", "mad", "furious", "molesto",
+			    "relajado", "relaxed", "calm", "tranquilo",
+			    "estresado", "stressed", "anxious", "preocupado",
+
+			    // ---  Conversación y expresión ---
+			    "mensaje", "message", "text", "sms", "chat",
+			    "explicación", "explanation", "clarification", "detalle",
+			    "historia", "story", "tale", "narrative", "relato",
+
+			    // ---  Objetos cotidianos ---
+			    "bolsa", "bag", "purse", "saco", "mochila",
+			    "llave", "key", "house key", "car key",
+			    "mesa", "table", "desk", "mesón",
+			    "silla", "chair", "seat",
+
+			    // ---  Anime ---
+			    "anime", "japanese animation", "animación japonesa", "otaku", "anime series", "anime show",
+			    "shonen", "acción juvenil", "battle anime", "anime para jóvenes", "shounen",
+			    "shojo", "romance anime", "anime para chicas", "shoujo",
+			    "isekai", "otro mundo", "fantasy world anime", "isekai anime",
+			    "opening", "op", "intro anime", "canción inicial",
+			    "ending", "ed", "canción final", "ending theme",
+
+			    // ---  Caricaturas ---
+			    "caricatura", "cartoon", "animated show", "dibujos animados",
+			    "cartoon", "serie animada", "caricatura americana", "cartoon network",
+			    "animado", "animated", "dibujado", "animación",
+
+			    // ---  Series (en general) ---
+			    "serie", "tv show", "series", "episodios", "temporadas",
+			    "temporada", "season", "t", "cycle",
+			    "episodio", "episode", "capítulo", "ep", "cap",
+
+			    // ---  Películas ---
+			    "pelicula", "movie", "film", "cine", "largometraje",
+			    "actor", "actor de cine", "film actor", "star",
+			    "directo", "director", "filmmaker", "realizador",
+
+			    // ---  Mangas / Manwhuas / Manhuas ---
+			    "manga", "japanese comic", "comic japonés", "historieta japonesa",
+			    "manhwa", "korean comic", "comic coreano", "manwhua",
+			    "manhua", "chinese comic", "comic chino", "historieta china",
+			    "scan", "scaneo", "raw", "capítulo escaneado",
+
+			    // ---  Web Novels y Novelas ---
+			    "novela", "novel", "story book", "literatura",
+			    "web novel", "novela web", "historia online", "light novel",
+			    "light novel", "ln", "novela ligera", "ficción japonesa",
+			    "libro", "book", "ebook", "lectura", "volume",
+
+			    // ---  Música ---
+			    "musica", "music", "song", "audio", "melodía", "track",
+			    "cancion", "song", "tema", "single",
+			    "album", "disco", "álbum musical", "cd",
+			    "artista", "musician", "cantante", "autor musical",
+
+			    // ---  Arte ---
+			    "arte", "art", "drawing", "painting", "creación artística",
+			    "pintura", "paint", "artwork", "cuadro",
+			    "ilustración", "illustration", "art digital", "dibujos",
+
+			    // ---  Televisión ---
+			    "television", "tv", "tele", "canal", "programa tv",
+			    "canal", "channel", "station", "señal tv",
+			    "programa", "show", "tv program", "transmisión",
+
+			    // ---  Descargas y Servicios Gratuitos ---
+			    "gratis_mega", "mega free", "link mega", "descarga mega", "mega.nz",
+			    "gratis_rapidshare", "rapidshare", "descarga rápida", "host antigua",
+			    "gratis_google_drive", "google drive", "gdrive", "link drive", "drive download",
+			    "descarga", "download", "bajar archivo", "archivo descargable",
+
+			    // ---  Libros / PDFs / Lectura ---
+			    "pdf", "documento pdf", "archivo pdf", "ebook pdf",
+			    "ebook", "digital book", "libro electrónico", "lectura digital",
+			    "biblioteca", "library", "colección de libros", "book archive"];
+
+		    let level = 1;
+		    let wins = 0;
+		    let selectedCells = new Set();
+		    let placedWords = {};
+		    let currentWords = [];
+
+		    const gridElement = document.getElementById("grid");
+		    const wordListElement = document.getElementById("word-list");
+		    const winsElement = document.getElementById("wins");
+		    const levelElement = document.getElementById("level");
+
+		    const newGameBtn = document.getElementById("new-game-btn");
+		    const verifyBtn = document.getElementById("verify-btn");
+
+		    const modal = document.getElementById("message-modal");
+		    const modalMessage = document.getElementById("modal-message");
+		    const modalOkBtn = document.getElementById("modal-ok-btn");
+
+		    newGameBtn.addEventListener("click", newGame);
+		    verifyBtn.addEventListener("click", verifySolution);
+		    modalOkBtn.addEventListener("click", () => modal.style.display = "none");
+
+		    function normalizeWord(word) {
+		        return word
+		            .toUpperCase()
+		            .replace(/Á/g,"A")
+		            .replace(/É/g,"E")
+		            .replace(/Í/g,"I")
+		            .replace(/Ó/g,"O")
+		            .replace(/Ú/g,"U")
+		            .replace(/Ü/g,"U");
+		    }
+
+		    function newGame() {
+		        selectedCells.clear();
+		        placedWords = {};
+		        gridElement.innerHTML = "";
+		        wordListElement.innerHTML = "";
+
+		        const wordsCount = BASE_WORDS_PER_LEVEL + (level - 1) * WORDS_INCREMENT_PER_LEVEL;
+
+		        const shuffled = [...ALL_WORDS].sort(() => Math.random() - 0.5);
+
+		        currentWords = shuffled
+		            .map(w => normalizeWord(w))
+		            .filter(w => w.length <= GRID_SIZE)
+		            .slice(0, wordsCount);
+
+		        let grid = Array.from({length: GRID_SIZE}, () =>
+		            Array(GRID_SIZE).fill(" ")
+		        );
+
+		        let successfullyPlaced = [];
+
+		        currentWords.forEach(word => {
+		            if (placeWord(grid, word)) {
+		                successfullyPlaced.push(word);
+		            }
+		        });
+
+		        currentWords = successfullyPlaced;
+
+		        fillEmpty(grid);
+
+		        drawGrid(grid);
+		        renderWordList();
+
+		        winsElement.textContent = wins;
+		        levelElement.textContent = level;
+		    }
+
+		    function placeWord(grid, word) {
+		        let attempts = 0;
+
+		        while (attempts < 100) {
+		            const orientation = Math.random() < 0.5 ? "H" : "V";
+		            const row = Math.floor(Math.random() * GRID_SIZE);
+		            const col = Math.floor(Math.random() * GRID_SIZE);
+
+		            if (canPlace(grid, word, row, col, orientation)) {
+		                let positions = [];
+
+		                for (let i = 0; i < word.length; i++) {
+		                    let r = row;
+		                    let c = col;
+
+		                    if (orientation === "H") c += i;
+		                    else r += i;
+
+		                    grid[r][c] = word[i];
+		                    positions.push(`${r}-${c}`);
+		                }
+
+		                placedWords[word] = positions;
+		                return true;
+		            }
+
+		            attempts++;
+		        }
+
+		        return false;
+		    }
+
+		    function canPlace(grid, word, row, col, orientation) {
+		        if (orientation === "H") {
+		            if (col + word.length > GRID_SIZE) return false;
+
+		            for (let i = 0; i < word.length; i++) {
+		                const cell = grid[row][col + i];
+		                if (cell !== " " && cell !== word[i]) return false;
+		            }
+		        } else {
+		            if (row + word.length > GRID_SIZE) return false;
+
+		            for (let i = 0; i < word.length; i++) {
+		                const cell = grid[row + i][col];
+		                if (cell !== " " && cell !== word[i]) return false;
+		            }
+		        }
+
+		        return true;
+		    }
+
+		    function fillEmpty(grid) {
+		        const letters = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
+
+		        for (let r = 0; r < GRID_SIZE; r++) {
+		            for (let c = 0; c < GRID_SIZE; c++) {
+		                if (grid[r][c] === " ") {
+		                    grid[r][c] = letters[Math.floor(Math.random() * letters.length)];
+		                }
+		            }
+		        }
+		    }
+
+		    function drawGrid(grid) {
+		        for (let r = 0; r < GRID_SIZE; r++) {
+		            for (let c = 0; c < GRID_SIZE; c++) {
+		                const cell = document.createElement("div");
+		                cell.classList.add("cell");
+		                cell.textContent = grid[r][c];
+		                cell.dataset.pos = `${r}-${c}`;
+
+		                cell.addEventListener("click", () => toggleCell(cell));
+
+		                gridElement.appendChild(cell);
+		            }
+		        }
+		    }
+
+		    function toggleCell(cell) {
+		        const pos = cell.dataset.pos;
+
+		        if (selectedCells.has(pos)) {
+		            selectedCells.delete(pos);
+		            cell.classList.remove("selecting");
+		        } else {
+		            selectedCells.add(pos);
+		            cell.classList.add("selecting");
+		        }
+		    }
+
+		    function renderWordList() {
+		        currentWords.forEach(word => {
+		            const li = document.createElement("li");
+		            li.textContent = word;
+		            li.id = `word-${word}`;
+		            wordListElement.appendChild(li);
+		        });
+		    }
+
+		    function verifySolution() {
+		        let allFound = true;
+
+		        for (let word in placedWords) {
+		            const positions = placedWords[word];
+		            const found = positions.every(pos => selectedCells.has(pos));
+
+		            if (found) {
+		                positions.forEach(pos => {
+		                    const cell = document.querySelector(`[data-pos="${pos}"]`);
+		                    cell.classList.remove("selecting");
+		                    cell.classList.add("found");
+		                });
+
+		                const li = document.getElementById(`word-${word}`);
+		                if (li) li.classList.add("found");
+
+		            } else {
+		                allFound = false;
+		            }
+		        }
+
+		        if (allFound && currentWords.length > 0) {
+		            wins++;
+		            level = Math.floor(wins / 5) + 1;
+
+		            showMessage(`¡Ganaste! Nivel actual: ${level}`);
+		            newGame();
+		        } else {
+		            showMessage("Aún no has encontrado todas las palabras.");
+		        }
+		    }
+
+		    function showMessage(text) {
+		        modalMessage.textContent = text;
+		        modal.style.display = "flex";
+		    }
+
+		    newGame();
+		});
+
+	</script>
+</body>
+</html>
